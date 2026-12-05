@@ -17,15 +17,23 @@ def test_cli_version() -> None:
     assert f"somecli {__version__}" in result.stdout
 
 
-def test_cli_scan_json(tmp_path: Path) -> None:
+def test_cli_scan_json_with_findings_and_fail_on(tmp_path: Path) -> None:
     (tmp_path / "main.py").write_text("print('ok')\n", encoding="utf-8")
-    result = runner.invoke(app, ["scan", str(tmp_path), "--format", "json"])
 
+    # Default --fail-on is high; hygiene/structure findings here are medium/low -> exit 0
+    result = runner.invoke(app, ["scan", str(tmp_path), "--format", "json"])
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
     assert payload["profile"]["total_files"] == 1
     assert payload["profile"]["languages"] == {"Python": 1}
-    assert payload["findings"] == []
+    assert len(payload["findings"]) > 0
+
+    # With --fail-on medium -> exit 1
+    fail_result = runner.invoke(
+        app,
+        ["scan", str(tmp_path), "--format", "json", "--fail-on", "medium"],
+    )
+    assert fail_result.exit_code == 1
 
 
 def test_cli_scan_invalid_path(tmp_path: Path) -> None:
@@ -34,6 +42,10 @@ def test_cli_scan_invalid_path(tmp_path: Path) -> None:
     assert result.exit_code == 2
 
 
-def test_cli_explain_unknown_rule() -> None:
-    result = runner.invoke(app, ["explain", "RG-UNKNOWN-999"])
-    assert result.exit_code == 2
+def test_cli_explain_known_and_unknown_rule() -> None:
+    ok_result = runner.invoke(app, ["explain", "SC-HYG-001"])
+    assert ok_result.exit_code == 0
+    assert "Missing README" in ok_result.stdout
+
+    bad_result = runner.invoke(app, ["explain", "SC-UNKNOWN-999"])
+    assert bad_result.exit_code == 2

@@ -6,10 +6,13 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 from somecli import __version__
+from somecli.analyzers import analyze_hygiene, analyze_structure
 from somecli.models import ScanResult, Severity
+from somecli.rules import get_rule
 from somecli.walker import walk_repository
 
 app = typer.Typer(
@@ -20,6 +23,14 @@ app = typer.Typer(
 
 stdout_console = Console()
 stderr_console = Console(stderr=True)
+
+_SEVERITY_STYLES: dict[Severity, str] = {
+    Severity.CRITICAL: "bold red",
+    Severity.HIGH: "red",
+    Severity.MEDIUM: "yellow",
+    Severity.LOW: "cyan",
+    Severity.INFO: "dim",
+}
 
 
 class OutputFormat(StrEnum):
@@ -52,7 +63,7 @@ def main(
 
 
 def _render_text_report(result: ScanResult) -> None:
-    """Render a human-readable repository summary to stdout."""
+    """Render a human-readable repository summary and findings table to stdout."""
     profile = result.profile
     table = Table(title=f"Repository Profile: {profile.root}")
     table.add_column("Metric", style="cyan", no_wrap=True)
@@ -71,6 +82,29 @@ def _render_text_report(result: ScanResult) -> None:
     table.add_row("Findings", str(len(result.findings)))
 
     stdout_console.print(table)
+
+    if not result.findings:
+        return
+
+    findings_table = Table(title="Discrepancies & Findings")
+    findings_table.add_column("Severity", no_wrap=True)
+    findings_table.add_column("Rule ID", style="bold", no_wrap=True)
+    findings_table.add_column("Location", style="dim")
+    findings_table.add_column("Message")
+
+    for finding in result.findings:
+        style = _SEVERITY_STYLES[finding.severity]
+        location = finding.file_path or "<repo>"
+        if finding.file_path and finding.line is not None:
+            location = f"{finding.file_path}:{finding.line}"
+        findings_table.add_row(
+            f"[{style}]{finding.severity.upper()}[/{style}]",
+            finding.rule_id,
+            location,
+            finding.message,
+        )
+
+    stdout_console.print(findings_table)
 
 
 @app.command()
@@ -98,7 +132,12 @@ def scan(
         stderr_console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
-    result = ScanResult(profile=profile, findings=[])
+    raw_findings = [
+        *analyze_hygiene(profile),
+        *analyze_structure(profile, path),
+    ]
+    unsorted_result = ScanResult(profile=profile, findings=raw_findings)
+    result = ScanResult(profile=profile, findings=unsorted_result.sorted_findings())
 
     if output_format == OutputFormat.JSON:
         typer.echo(result.model_dump_json(indent=2))
@@ -111,8 +150,26 @@ def scan(
 
 @app.command()
 def explain(
-    rule_id: Annotated[str, typer.Argument(help="Rule ID to explain (e.g. RG-HYG-001).")],
+    rule_id: Annotated[str, typer.Argument(help="Rule ID to explain (e.g. SC-HYG-001).")],
 ) -> None:
     """Display documentation and remediation guidance for a rule ID."""
-    stderr_console.print(f"[yellow]Unknown rule ID:[/yellow] {rule_id}")
-    raise typer.Exit(code=2)
+    spec = get_rule(rule_id)
+    if spec is None:
+        stderr_console.print(f"[yellow]Unknown rule ID:[/yellow] {rule_id}")
+        raise typer.Exit(code=2)
+
+    lines = [
+        f"[bold]Title:[/bold] {spec.title}",
+        f"[bold]Severity:[/bold] {spec.severity.upper()}",
+        f"[bold]Category:[/bold] {spec.category.value}",
+    ]
+    if spec.cwe_id is not None:
+        lines.append(f"[bold]CWE:[/bold] {spec.cwe_id}")
+    lines.extend(
+        [
+            "",
+            f"[bold]Description:[/bold] {spec.description}",
+            f"[bold]Remediation:[/bold] {spec.remediation}",
+        ]
+    )
+    stdout_console.print(Panel("\n".join(lines), title=spec.rule_id, expand=False))
