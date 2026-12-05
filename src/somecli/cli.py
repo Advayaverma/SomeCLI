@@ -10,7 +10,13 @@ from rich.panel import Panel
 from rich.table import Table
 
 from somecli import __version__
-from somecli.analyzers import analyze_hygiene, analyze_structure
+from somecli.analyzers import (
+    analyze_hygiene,
+    analyze_iac,
+    analyze_sast,
+    analyze_secrets,
+    analyze_structure,
+)
 from somecli.models import ScanResult, Severity
 from somecli.rules import get_rule
 from somecli.walker import walk_repository
@@ -135,6 +141,9 @@ def scan(
     raw_findings = [
         *analyze_hygiene(profile),
         *analyze_structure(profile, path),
+        *analyze_secrets(profile, path),
+        *analyze_sast(profile, path),
+        *analyze_iac(profile, path),
     ]
     unsorted_result = ScanResult(profile=profile, findings=raw_findings)
     result = ScanResult(profile=profile, findings=unsorted_result.sorted_findings())

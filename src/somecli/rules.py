@@ -96,6 +96,128 @@ RULES: dict[str, RuleSpec] = {
         description="Source code is present, but no test directory or test files were detected.",
         remediation="Add a tests/ directory with unit and integration tests for core behavior.",
     ),
+    "SC-SEC-001": RuleSpec(
+        rule_id="SC-SEC-001",
+        title="Sensitive credential file committed",
+        severity=Severity.HIGH,
+        category=Category.SECRET,
+        cwe_id="CWE-798",
+        description="An environment or key file (.env, .pem, .key, id_rsa) is present in the repo.",
+        remediation=(
+            "Remove sensitive files from version control, rotate exposed credentials, "
+            "and add the pattern to .gitignore."
+        ),
+    ),
+    "SC-SEC-002": RuleSpec(
+        rule_id="SC-SEC-002",
+        title="Hardcoded provider secret or private key",
+        severity=Severity.CRITICAL,
+        category=Category.SECRET,
+        cwe_id="CWE-798",
+        description="A known API key, token, or private key header was detected in source.",
+        remediation=(
+            "Revoke and rotate the exposed credential immediately, and load secrets "
+            "from environment variables or a secret manager."
+        ),
+    ),
+    "SC-SEC-003": RuleSpec(
+        rule_id="SC-SEC-003",
+        title="High-entropy secret assignment",
+        severity=Severity.HIGH,
+        category=Category.SECRET,
+        cwe_id="CWE-798",
+        description="A sensitive variable name is assigned a high-entropy string literal.",
+        remediation=(
+            "Move secret values out of source code into environment variables or a vault."
+        ),
+    ),
+    "SC-SAST-001": RuleSpec(
+        rule_id="SC-SAST-001",
+        title="Dangerous code or shell execution",
+        severity=Severity.HIGH,
+        category=Category.SAST,
+        cwe_id="CWE-78",
+        description=(
+            "Use of eval(), exec(), os.system(), or shell=True risks code/command injection."
+        ),
+        remediation=(
+            "Avoid eval/exec and shell=True; pass argument lists to subprocess.run "
+            "or use safe parsing alternatives."
+        ),
+    ),
+    "SC-SAST-002": RuleSpec(
+        rule_id="SC-SAST-002",
+        title="Unsafe deserialization",
+        severity=Severity.HIGH,
+        category=Category.SAST,
+        cwe_id="CWE-502",
+        description="Deserializing untrusted data with pickle or unsafe yaml.load enables RCE.",
+        remediation=("Use json or yaml.safe_load() instead of pickle or unrestricted yaml.load()."),
+    ),
+    "SC-SAST-003": RuleSpec(
+        rule_id="SC-SAST-003",
+        title="Weak cryptographic hash",
+        severity=Severity.MEDIUM,
+        category=Category.SAST,
+        cwe_id="CWE-328",
+        description="MD5 and SHA-1 are cryptographically broken for integrity or password hashing.",
+        remediation="Use SHA-256/SHA-512 for integrity or Argon2/bcrypt/scrypt for passwords.",
+    ),
+    "SC-SAST-004": RuleSpec(
+        rule_id="SC-SAST-004",
+        title="TLS certificate verification disabled",
+        severity=Severity.HIGH,
+        category=Category.SAST,
+        cwe_id="CWE-295",
+        description="Disabling TLS verification exposes connections to MITM attacks.",
+        remediation=(
+            "Remove verify=False / rejectUnauthorized: false and configure proper CA certs."
+        ),
+    ),
+    "SC-IAC-001": RuleSpec(
+        rule_id="SC-IAC-001",
+        title="Container runs as root",
+        severity=Severity.MEDIUM,
+        category=Category.IAC,
+        cwe_id="CWE-250",
+        description="Dockerfile does not switch to a non-root USER before running.",
+        remediation="Create and switch to a non-root USER in the Dockerfile.",
+    ),
+    "SC-IAC-002": RuleSpec(
+        rule_id="SC-IAC-002",
+        title="Unpinned container base image",
+        severity=Severity.LOW,
+        category=Category.IAC,
+        cwe_id="CWE-1104",
+        description="Dockerfile FROM uses :latest or omits a version tag/digest.",
+        remediation="Pin base images to an explicit version tag or immutable SHA256 digest.",
+    ),
+    "SC-IAC-003": RuleSpec(
+        rule_id="SC-IAC-003",
+        title="Unpinned GitHub Actions reference",
+        severity=Severity.MEDIUM,
+        category=Category.IAC,
+        cwe_id="CWE-1104",
+        description="A third-party GitHub Action is not pinned to a full 40-character commit SHA.",
+        remediation=(
+            "Pin third-party actions to a full commit SHA (e.g., uses: actions/checkout@<sha>)."
+        ),
+    ),
+    "SC-IAC-004": RuleSpec(
+        rule_id="SC-IAC-004",
+        title="GitHub Actions workflow injection or unsafe trigger",
+        severity=Severity.HIGH,
+        category=Category.IAC,
+        cwe_id="CWE-94",
+        description=(
+            "Workflow uses pull_request_target or interpolates untrusted github.event.* "
+            "expressions directly inside a run: shell script."
+        ),
+        remediation=(
+            "Pass event fields via env: variables instead of inline ${{ github.event.* }} "
+            "and avoid checking out untrusted PR code under pull_request_target."
+        ),
+    ),
 }
 
 
