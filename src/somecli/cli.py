@@ -10,10 +10,12 @@ from rich.panel import Panel
 from rich.table import Table
 
 from somecli import __version__
+from somecli.adapters import run_external_adapters
 from somecli.analyzers import (
     analyze_hygiene,
     analyze_iac,
     analyze_sast,
+    analyze_sca,
     analyze_secrets,
     analyze_structure,
 )
@@ -130,6 +132,20 @@ def scan(
             help="Exit with code 1 if findings meet or exceed this severity.",
         ),
     ] = Severity.HIGH,
+    offline: Annotated[
+        bool,
+        typer.Option(
+            "--offline",
+            help="Skip network-based OSV.dev vulnerability lookups.",
+        ),
+    ] = False,
+    include_external: Annotated[
+        bool,
+        typer.Option(
+            "--include-external",
+            help="Run detected external scanners (gitleaks, semgrep, trivy) if installed.",
+        ),
+    ] = False,
 ) -> None:
     """Scan a repository for structural, SWE, and security discrepancies."""
     try:
@@ -144,7 +160,10 @@ def scan(
         *analyze_secrets(profile, path),
         *analyze_sast(profile, path),
         *analyze_iac(profile, path),
+        *analyze_sca(profile, path, offline=offline),
     ]
+    if include_external:
+        raw_findings.extend(run_external_adapters(path))
     unsorted_result = ScanResult(profile=profile, findings=raw_findings)
     result = ScanResult(profile=profile, findings=unsorted_result.sorted_findings())
 

@@ -218,6 +218,17 @@ RULES: dict[str, RuleSpec] = {
             "and avoid checking out untrusted PR code under pull_request_target."
         ),
     ),
+    "SC-SCA-001": RuleSpec(
+        rule_id="SC-SCA-001",
+        title="Vulnerable dependency",
+        severity=Severity.HIGH,
+        category=Category.SCA,
+        cwe_id="CWE-1395",
+        description="A locked dependency version has a known vulnerability in OSV.dev.",
+        remediation=(
+            "Upgrade the affected package to a patched version and regenerate the lockfile."
+        ),
+    ),
 }
 
 
