@@ -19,8 +19,10 @@ from somecli.analyzers import (
     analyze_secrets,
     analyze_structure,
 )
+from somecli.config import filter_findings, load_config
 from somecli.models import ScanResult, Severity
 from somecli.rules import get_rule
+from somecli.sarif import to_sarif
 from somecli.walker import walk_repository
 
 app = typer.Typer(
@@ -46,6 +48,7 @@ class OutputFormat(StrEnum):
 
     TEXT = "text"
     JSON = "json"
+    SARIF = "sarif"
 
 
 def _version_callback(value: bool) -> None:
@@ -123,15 +126,15 @@ def scan(
     ] = Path("."),
     output_format: Annotated[
         OutputFormat,
-        typer.Option("--format", "-f", help="Output format (text or json)."),
+        typer.Option("--format", "-f", help="Output format (text, json, or sarif)."),
     ] = OutputFormat.TEXT,
     fail_on: Annotated[
-        Severity,
+        Severity | None,
         typer.Option(
             "--fail-on",
-            help="Exit with code 1 if findings meet or exceed this severity.",
+            help="Exit with code 1 if findings meet or exceed this severity (default: high).",
         ),
-    ] = Severity.HIGH,
+    ] = None,
     offline: Annotated[
         bool,
         typer.Option(
@@ -154,6 +157,9 @@ def scan(
         stderr_console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=2) from exc
 
+    config = load_config(path)
+    effective_fail_on = fail_on or config.fail_on or Severity.HIGH
+
     raw_findings = [
         *analyze_hygiene(profile),
         *analyze_structure(profile, path),
@@ -164,15 +170,18 @@ def scan(
     ]
     if include_external:
         raw_findings.extend(run_external_adapters(path))
-    unsorted_result = ScanResult(profile=profile, findings=raw_findings)
+    filtered = filter_findings(raw_findings, config, path)
+    unsorted_result = ScanResult(profile=profile, findings=filtered)
     result = ScanResult(profile=profile, findings=unsorted_result.sorted_findings())
 
     if output_format == OutputFormat.JSON:
         typer.echo(result.model_dump_json(indent=2))
+    elif output_format == OutputFormat.SARIF:
+        typer.echo(to_sarif(result))
     else:
         _render_text_report(result)
 
-    if result.has_findings_at_or_above(fail_on):
+    if result.has_findings_at_or_above(effective_fail_on):
         raise typer.Exit(code=1)
 
 

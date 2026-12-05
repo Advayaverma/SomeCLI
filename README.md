@@ -13,7 +13,8 @@ A polyglot Python CLI to inspect repository structure and detect software engine
   - **IaC & CI/CD:** Dockerfile `root`/`:latest` checks and GitHub Actions unpinned actions / injection hazards.
   - **SCA (OSV.dev):** Lockfile parsing (`uv.lock`, `requirements.txt`, `package-lock.json`, `Cargo.lock`, `go.sum`) with OSV.dev advisory lookups (`--offline` supported).
 - **Hybrid external adapters:** Optionally runs `gitleaks`, `semgrep`, and `trivy` when installed on `PATH` (`--include-external`) and normalizes findings.
-- **CI-ready output & exit codes:** Supports `--format text` (Rich terminal tables) and `--format json`, `--fail-on <severity>` (`0` clean, `1` threshold exceeded, `2` error), and `explain <rule-id>`.
+- **Configuration & suppressions:** Supports `.somecli.toml` or `pyproject.toml` `[tool.somecli]` (`ignore_rules`, `exclude_paths`, `fail_on`) and inline `# somecli: ignore <RULE-ID>` comments.
+- **CI-ready output & exit codes:** Supports `--format text`, `--format json`, and `--format sarif` (SARIF 2.1.0), `--fail-on <severity>` (`0` clean, `1` threshold exceeded, `2` error), and `explain <rule-id>`.
 
 ## Installation
 
@@ -37,8 +38,9 @@ uv run somecli scan . --offline
 # Include external scanners (gitleaks, semgrep, trivy) if installed
 uv run somecli scan . --include-external
 
-# Output JSON for CI/tooling
+# Output JSON or SARIF 2.1.0 for CI/tooling
 uv run somecli scan . --format json
+uv run somecli scan . --format sarif
 
 # Fail with exit code 1 if findings meet or exceed medium severity
 uv run somecli scan . --fail-on medium
@@ -49,6 +51,18 @@ uv run somecli explain SC-HYG-001
 # Show version
 uv run somecli --version
 ```
+
+## Configuration
+
+Create `.somecli.toml` at your repository root (or add `[tool.somecli]` to `pyproject.toml`):
+
+```toml
+ignore_rules = ["SC-HYG-004"]
+exclude_paths = ["examples/*", "legacy/**"]
+fail_on = "high"
+```
+
+Suppress individual lines with `# somecli: ignore SC-SAST-001` (or `// somecli: ignore` for all rules on that line).
 
 ## Development
 
@@ -67,4 +81,4 @@ uv run pytest -v --tb=short
 2. **Phase 2 (Complete):** Rule registry, `explain <rule_id>`, repo hygiene checks, and structural metrics.
 3. **Phase 3 (Complete):** Built-in secret scanning, AST/pattern SAST rules, and Dockerfile/GitHub Actions checks.
 4. **Phase 4 (Complete):** Lockfile SCA via OSV.dev (`--offline`) and hybrid external adapters (`--include-external`).
-5. **Phase 5 (Next):** SARIF 2.1.0 output, `.somecli.toml` config, and inline suppressions.
+5. **Phase 5 (Complete):** SARIF 2.1.0 output, `.somecli.toml` config, inline suppressions, and CI polish.
