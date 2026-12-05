@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "repoguard"
+name = "somecli"
 version = "0.1.0"
 description = "Polyglot CLI to inspect repository structure and detect SWE and security discrepancies"
 requires-python = ">=3.12"
@@ -22,10 +22,10 @@ dev = [
 ]
 
 [project.scripts]
-repoguard = "repoguard.cli:app"
+somecli = "somecli.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/repoguard"]
+packages = ["src/somecli"]
 
 [tool.mypy]
 python_version = "3.12"

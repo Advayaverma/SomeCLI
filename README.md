@@ -1,4 +1,4 @@
-# RepoGuard
+# someCLI
 
 A polyglot Python CLI to inspect repository structure and detect software engineering (SWE) quality discrepancies and security vulnerabilities, built for both local developer workflows and CI/CD gates.
 
@@ -22,16 +22,16 @@ uv sync --extra dev
 
 ```bash
 # Scan the current repository
-uv run repoguard scan .
+uv run somecli scan .
 
 # Output JSON for CI/tooling
-uv run repoguard scan . --format json
+uv run somecli scan . --format json
 
 # Fail with exit code 1 if findings meet or exceed medium severity
-uv run repoguard scan . --fail-on medium
+uv run somecli scan . --fail-on medium
 
 # Show version
-uv run repoguard --version
+uv run somecli --version
 ```
 
 ## Development
@@ -51,4 +51,4 @@ uv run pytest -v --tb=short
 2. **Phase 2 (Next):** Rule registry, `explain <rule_id>`, repo hygiene checks, and structural metrics.
 3. **Phase 3:** Built-in secret scanning, Tree-sitter SAST rules, and Dockerfile/GitHub Actions checks.
 4. **Phase 4:** Lockfile SCA via OSV.dev and optional external adapters (`gitleaks`, `semgrep`, `trivy`).
-5. **Phase 5:** SARIF 2.1.0 output, `.repoguard.toml` config, and inline suppressions.
+5. **Phase 5:** SARIF 2.1.0 output, `.somecli.toml` config, and inline suppressions.

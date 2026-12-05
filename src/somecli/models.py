@@ -1,4 +1,4 @@
-"""Core typed data models for RepoGuard findings and repository profiles."""
+"""Core typed data models for someCLI findings and repository profiles."""
 
 from enum import StrEnum
 

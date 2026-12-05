@@ -7,7 +7,7 @@ from typing import Any
 
 import pathspec
 
-from repoguard.models import FileEntry, RepoProfile
+from somecli.models import FileEntry, RepoProfile
 
 DEFAULT_SKIP_DIRS: frozenset[str] = frozenset(
     {

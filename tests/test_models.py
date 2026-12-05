@@ -1,6 +1,6 @@
-"""Unit tests for RepoGuard core data models."""
+"""Unit tests for someCLI core data models."""
 
-from repoguard.models import Category, Finding, RepoProfile, ScanResult, Severity
+from somecli.models import Category, Finding, RepoProfile, ScanResult, Severity
 
 
 def _make_finding(rule_id: str, severity: Severity, file_path: str, line: int) -> Finding:

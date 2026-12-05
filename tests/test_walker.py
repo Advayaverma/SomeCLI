@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from repoguard.walker import walk_repository
+from somecli.walker import walk_repository
 
 
 def test_walk_repository_detects_languages_manifests_and_respects_gitignore(

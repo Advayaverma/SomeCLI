@@ -1,12 +1,12 @@
-"""Unit tests for the RepoGuard Typer CLI."""
+"""Unit tests for the someCLI Typer CLI."""
 
 import json
 from pathlib import Path
 
 from typer.testing import CliRunner
 
-from repoguard import __version__
-from repoguard.cli import app
+from somecli import __version__
+from somecli.cli import app
 
 runner = CliRunner()
 
@@ -14,7 +14,7 @@ runner = CliRunner()
 def test_cli_version() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert f"repoguard {__version__}" in result.stdout
+    assert f"somecli {__version__}" in result.stdout
 
 
 def test_cli_scan_json(tmp_path: Path) -> None:

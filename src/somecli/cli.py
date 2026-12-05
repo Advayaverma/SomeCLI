@@ -1,4 +1,4 @@
-"""Typer CLI entry point for RepoGuard."""
+"""Typer CLI entry point for someCLI."""
 
 from enum import StrEnum
 from pathlib import Path
@@ -8,12 +8,12 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from repoguard import __version__
-from repoguard.models import ScanResult, Severity
-from repoguard.walker import walk_repository
+from somecli import __version__
+from somecli.models import ScanResult, Severity
+from somecli.walker import walk_repository
 
 app = typer.Typer(
-    name="repoguard",
+    name="somecli",
     help="Inspect repository structure and detect SWE and security discrepancies.",
     no_args_is_help=True,
 )
@@ -31,7 +31,7 @@ class OutputFormat(StrEnum):
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"repoguard {__version__}")
+        typer.echo(f"somecli {__version__}")
         raise typer.Exit(code=0)
 
 
@@ -42,13 +42,13 @@ def main(
         typer.Option(
             "--version",
             "-V",
-            help="Show the RepoGuard version and exit.",
+            help="Show the someCLI version and exit.",
             callback=_version_callback,
             is_eager=True,
         ),
     ] = False,
 ) -> None:
-    """RepoGuard CLI root."""
+    """someCLI root."""
 
 
 def _render_text_report(result: ScanResult) -> None:
